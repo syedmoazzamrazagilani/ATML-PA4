@@ -446,7 +446,7 @@ def train_distillation_run(
             student.config.use_cache = True
             torch.cuda.synchronize()
             tg0 = time.perf_counter()
-            with torch.no_grad():
+            with torch.no_grad(), torch.amp.autocast("cuda", dtype=torch.float16):
                 p_t = torch.tensor([item["prompt_ids"]], dtype=torch.long, device=device)
                 set_seed(rollout_seed)
                 gen_seq = student.generate(
