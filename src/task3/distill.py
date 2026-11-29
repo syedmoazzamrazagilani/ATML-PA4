@@ -550,7 +550,7 @@ def train_distillation_run(
         v_mask[i, : len(x)] = 1
 
     student.eval()
-    with torch.no_grad():
+    with torch.no_grad(), torch.amp.autocast("cuda", dtype=torch.float16):
         unmerged_logits = student(input_ids=v_ids, attention_mask=v_mask, use_cache=False).logits.float().cpu()
 
     torch.cuda.synchronize()
