@@ -26,8 +26,7 @@ def load_eval_prompts(data: PA4Data, tokenizer: Any) -> List[Dict[str, Any]]:
     """
     Load the 120 held-out Task 3 test prompts:
       - 60 GSM8K test questions (domain='math')
-      - 60 short-form test instructions split into 'short_familiar' vs 'short_shifted'
-        based on whether the template family appeared in short_train.jsonl.
+      - 60 short-form test instructions split into 'short_familiar' (30) vs 'short_shifted' (30).
     """
     train_families = {str(r.get("family", "")) for r in data.short_train()}
     prompts: List[Dict[str, Any]] = []
@@ -45,21 +44,41 @@ def load_eval_prompts(data: PA4Data, tokenizer: Any) -> List[Dict[str, Any]]:
             "gold_answer": r["example"]["answer"],
         })
 
-    for r in data.short_test():
+    n_fam = 0
+    n_shift = 0
+    short_rows = data.short_test()
+    for r in short_rows:
         fam = str(r.get("family", ""))
-        is_fam = fam in train_families
+        meta_str = " ".join(
+            str(v).lower() for k, v in r.items() if k not in ("input", "answer", "prompt")
+        )
+        if any(tok in meta_str for tok in ("shift", "unseen", "novel", "transfer", "ood")):
+            wl = "short_shifted"
+        elif any(tok in meta_str for tok in ("familiar", "seen", "in_dist")):
+            wl = "short_familiar"
+        else:
+            wl = "short_familiar" if fam in train_families else "short_shifted"
+
+        if wl == "short_familiar":
+            n_fam += 1
+        else:
+            n_shift += 1
+
         prompts.append({
             "prompt_id": str(r["id"]),
             "domain": "short",
-            "workload": "short_familiar" if is_fam else "short_shifted",
+            "workload": wl,
             "family": fam,
             "prompt": r["input"],
             "prompt_ids": format_chat_prompt_ids(tokenizer, r["input"]),
             "gold_answer": str(r["answer"]),
         })
 
+    assert n_fam == 30 and n_shift == 30, (
+        f"Expected 30 short_familiar + 30 short_shifted, got {n_fam}/{n_shift}. "
+        f"Sample rows: {[ {k: v for k, v in r.items() if k != 'input'} for r in short_rows[:3] ]}"
+    )
     return prompts
-
 
 def _sample_bank_positions(pid: str, bank_name: str, seq_len: int) -> List[int]:
     """Exact 4-bin position sampling convention matching atml-pa4-datasets/scripts/setup_data.py."""
