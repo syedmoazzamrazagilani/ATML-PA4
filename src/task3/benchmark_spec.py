@@ -566,7 +566,7 @@ def run_all_speculative_benchmarks(
             base_d = AutoModelForCausalLM.from_pretrained(
                 draft_base_id, revision=draft_base_rev, dtype=torch.float16, attn_implementation="sdpa",
             ).to(device)
-            unm_model = PeftModel.from_pretrained(base_d, str(unmerged_adapter_dir)).to(device).eval()
+            unm_model = PeftModel.from_pretrained(base_d, str(unmerged_adapter_dir)).to(device=device, dtype=torch.float16).eval()
 
             unm_iso = measure_isolated_step_costs(
                 target_model, unm_model, prompt_lengths=(256,), gammas=(4,),
