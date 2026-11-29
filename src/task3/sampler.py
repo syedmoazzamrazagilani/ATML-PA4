@@ -767,10 +767,13 @@ def measure_isolated_step_costs(
             "gammas": gamma_stats,
         }
         results.append(rec)
+        g_str = " | ".join(
+            f"v{g}={gamma_stats[f'gamma_{g}']['v_gamma']:.3f} (a*={gamma_stats[f'gamma_{g}']['breakeven_alpha']})"
+            for g in gammas
+        )
         print(
             f"  [Isolated Cost] L={L:3d} | target={t1_stats['mean_ms']:.2f}ms draft={d1_stats['mean_ms']:.2f}ms "
-            f"(c={c_val:.3f}) | v2={gamma_stats['gamma_2']['v_gamma']:.3f} (a*={gamma_stats['gamma_2']['breakeven_alpha']}) | "
-            f"v4={gamma_stats['gamma_4']['v_gamma']:.3f} (a*={gamma_stats['gamma_4']['breakeven_alpha']})",
+            f"(c={c_val:.3f}) | {g_str}",
             flush=True,
         )
         del t_base_cache, d_base_cache
